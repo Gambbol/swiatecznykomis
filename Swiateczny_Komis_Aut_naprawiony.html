@@ -1,0 +1,2077 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Tytuł gry widoczny na karcie przeglądarki -->
+    <title>Świąteczny Komis Aut 7.2</title>
+    <style>
+        :root {
+            --kolor-tla: #000000;
+            --kolor-panelu: #14281f;
+            --kolor-akcentu: #d62828;
+            --kolor-zlota: #fcbf49;
+            --kolor-tekstu: #f8f9fa;
+            --ramka-kolorowa: linear-gradient(90deg, #ff2a55, #2a7bff);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--kolor-tla);
+            color: var(--kolor-tekstu);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        .snieg {
+            position: fixed;
+            top: -15px;
+            color: white;
+            user-select: none;
+            pointer-events: none;
+            z-index: 0;
+            animation: padanie linear infinite;
+        }
+
+        @keyframes padanie {
+            to { transform: translateY(105vh); }
+        }
+
+        /* Wyposażony Mikołaj w prawym górnym rogu - widoczny TYLKO podczas grania w mini-grę */
+        #mikolaj-rog-ekranu {
+            display: none;
+            position: fixed;
+            top: 14px;
+            right: 16px;
+            z-index: 80;
+            background: rgba(20, 40, 31, 0.96);
+            border: 2px solid transparent;
+            background-image: linear-gradient(rgba(20, 40, 31, 0.96), rgba(20, 40, 31, 0.96)), var(--ramka-kolorowa);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+            border-radius: 14px;
+            padding: 8px 10px;
+            text-align: center;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.8);
+            pointer-events: none;
+        }
+
+        #mikolaj-rog-ekranu.aktywny-w-minigrze {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        #mikolaj-rog-ekranu small {
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: var(--kolor-zlota);
+            max-width: 110px;
+            line-height: 1.15;
+        }
+
+        .kontener {
+            max-width: 1040px;
+            width: 100%;
+            z-index: 1;
+        }
+
+        .karta-kolorowa {
+            position: relative;
+            background: var(--kolor-panelu);
+            border: 2px solid transparent;
+            background-image: linear-gradient(var(--kolor-panelu), var(--kolor-panelu)), var(--ramka-kolorowa);
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+            border-radius: 14px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+        }
+
+        header {
+            padding: 12px 20px;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            color: var(--kolor-zlota);
+            font-size: 1.75rem;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .statystyki {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 1.02rem;
+            font-weight: bold;
+            background: rgba(0,0,0,0.35);
+            padding: 8px 12px;
+            border-radius: 9px;
+        }
+
+        .stat-box span {
+            color: var(--kolor-zlota);
+        }
+
+        .instrukcja {
+            background: rgba(20, 40, 31, 0.92);
+            border-left: 4px solid #ff2a55;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            font-size: 0.9rem;
+            line-height: 1.35;
+        }
+
+        .widok {
+            display: none;
+        }
+        .widok.aktywny {
+            display: block;
+        }
+
+        .lobby-uklad {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 850px) {
+            .lobby-uklad { grid-template-columns: 1fr; }
+        }
+
+        .karta {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .karta h2 {
+            color: var(--kolor-zlota);
+            margin-bottom: 10px;
+            font-size: 1.25rem;
+            text-align: center;
+        }
+
+        .przyciski-lobby-gora {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 12px;
+        }
+
+        @media (max-width: 620px) {
+            .przyciski-lobby-gora { grid-template-columns: 1fr; }
+        }
+
+        .btn-minigra-start,
+        .btn-otworz-sklep,
+        .btn-otworz-ustawienia {
+            width: 100%;
+            padding: 11px 10px;
+            font-size: 0.96rem;
+            font-weight: bold;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+
+        .btn-minigra-start {
+            background: linear-gradient(45deg, #d62828, #f77f00);
+        }
+
+        .btn-otworz-sklep {
+            background: linear-gradient(45deg, #2a9d8f, #2a7bff);
+        }
+
+        .btn-otworz-ustawienia {
+            background: linear-gradient(45deg, #495057, #212529);
+        }
+
+        .btn-minigra-start:hover,
+        .btn-otworz-sklep:hover,
+        .btn-otworz-ustawienia:hover {
+            transform: scale(1.02);
+        }
+
+        .siatka-gieldy {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .siatka-gieldy { grid-template-columns: 1fr; }
+        }
+
+        .okienko-auta {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(252, 191, 73, 0.35);
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .okienko-auta strong {
+            color: var(--kolor-zlota);
+            font-size: 0.98rem;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .okienko-auta small {
+            display: block;
+            color: #d8e2dc;
+            font-size: 0.8rem;
+            line-height: 1.3;
+        }
+
+        .btn-akcja-sklepu {
+            padding: 7px 11px;
+            background: #2a9d8f;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+            width: 100%;
+            font-size: 0.88rem;
+        }
+
+        .przedmiot-karta .btn-akcja-sklepu {
+            width: auto;
+        }
+
+        .btn-akcja-sklepu.wybrane {
+            background: var(--kolor-zlota);
+            color: #111;
+        }
+
+        .btn-akcja-sklepu:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        #plotno-auta {
+            background: linear-gradient(to bottom, #1d3557 0%, #457b9d 65%, #e5e5e5 65%, #ffffff 100%);
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.45);
+            width: 100%;
+            max-width: 390px;
+            height: 190px;
+            margin-bottom: 10px;
+        }
+
+        .info-auta {
+            width: 100%;
+            text-align: center;
+            margin-bottom: 10px;
+            background: rgba(0,0,0,0.35);
+            padding: 9px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+
+        .akcje-warsztatu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+        }
+
+        button.akcja {
+            padding: 10px 12px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            color: white;
+            transition: 0.15s;
+        }
+
+        button.akcja:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-remont { background-color: #e76f51; }
+        .btn-tuning { background-color: #3a86ff; }
+        .btn-sprzedaj { background-color: var(--kolor-zlota); color: #111 !important; }
+
+        .pod-lobby-kontener {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .pod-lobby-naglowek {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .pod-lobby-naglowek h2 {
+            color: var(--kolor-zlota);
+            font-size: 1.4rem;
+        }
+
+        .zakladki-sklepu {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .btn-zakladka {
+            padding: 9px 16px;
+            border-radius: 9px;
+            border: 1px solid rgba(255,255,255,0.35);
+            background: rgba(0, 0, 0, 0.35);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-zakladka.aktywna {
+            background: var(--kolor-zlota);
+            color: #111;
+        }
+
+        .sekcja-sklepu {
+            display: none;
+        }
+        .sekcja-sklepu.aktywna {
+            display: block;
+        }
+
+        .siatka-tel {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        @media (max-width: 720px) {
+            .siatka-tel { grid-template-columns: 1fr; }
+        }
+
+        .przedmiot-karta {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(252, 191, 73, 0.35);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .przedmiot-info strong {
+            color: var(--kolor-zlota);
+            font-size: 0.98rem;
+        }
+
+        .przedmiot-info small {
+            display: block;
+            color: #d8e2dc;
+            font-size: 0.8rem;
+            margin-top: 2px;
+            line-height: 1.25;
+        }
+
+        .panel-skrzynek {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 680px) {
+            .panel-skrzynek { grid-template-columns: 1fr; }
+        }
+
+        .karta-skrzynki {
+            background: rgba(0, 0, 0, 0.42);
+            border: 1px solid rgba(252, 191, 73, 0.5);
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+        }
+
+        .karta-skrzynki h3 {
+            color: var(--kolor-zlota);
+            margin-bottom: 6px;
+            font-size: 1.1rem;
+        }
+
+        .karta-skrzynki p {
+            font-size: 0.84rem;
+            color: #d8e2dc;
+            margin-bottom: 10px;
+        }
+
+        .komunikat-losowania {
+            background: rgba(0, 0, 0, 0.5);
+            border-left: 4px solid var(--kolor-zlota);
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            font-size: 0.92rem;
+            color: #fff3b0;
+        }
+
+        .siatka-mikolajow {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 10px;
+            max-height: 360px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .karta-mikolaja {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(252, 191, 73, 0.3);
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .karta-mikolaja.niezdobyty {
+            opacity: 0.6;
+        }
+
+        .karta-mikolaja.wyposazony-karta {
+            border: 2px solid var(--kolor-zlota);
+            background: rgba(252, 191, 73, 0.14);
+        }
+
+        .lista-ustawien {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .wiersz-ustawienia {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(252, 191, 73, 0.35);
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-przelacznik {
+            padding: 9px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            background: #2a9d8f;
+            white-space: nowrap;
+        }
+
+        .btn-przelacznik.wylaczone {
+            background: #d62828;
+        }
+
+        .minigra-kontener {
+            position: relative;
+            overflow: hidden;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 14px 18px;
+            text-align: center;
+            transition: background 0.25s ease;
+        }
+
+        #plotno-tla-minigry {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .minigra-zawartosc {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Każdy zakupiony motyw ma własne, wyraźnie inne tło. !important
+           zapobiega przykrywaniu go przez bazowy wygląd karty. */
+        .minigra-kontener.motyw-choinka {
+            background: linear-gradient(145deg, #0b3d2e 0%, #14532d 48%, #06251d 100%) !important;
+            background-image: radial-gradient(circle at 15% 15%, rgba(255,255,255,.12), transparent 28%), linear-gradient(145deg, #0b3d2e, #14532d 48%, #06251d) !important;
+        }
+        .minigra-kontener.motyw-kameleon {
+            background: var(--kameleon-tlo, #1d3557) !important;
+            background-image: linear-gradient(135deg, var(--kameleon-tlo, #1d3557), #111827) !important;
+        }
+        .minigra-kontener.motyw-kameleon .btn-strzalka {
+            background: var(--kameleon-klawisz, #e63946) !important;
+        }
+        .minigra-kontener.motyw-animowany-kosmos {
+            background: radial-gradient(ellipse at 50% 0%, #273469 0%, #10152f 45%, #030611 100%) !important;
+        }
+        .minigra-kontener.motyw-animowany-lodowiec {
+            background: linear-gradient(160deg, #d9f5ff 0%, #68bde5 24%, #17628f 68%, #092b4b 100%) !important;
+        }
+        .minigra-kontener.motyw-animowany-zorza {
+            background: linear-gradient(160deg, #071b31 0%, #123d48 50%, #24164b 100%) !important;
+        }
+        .minigra-kontener.motyw-piernik {
+            background: radial-gradient(circle at 50% 0%, #9b4b22 0%, #572313 42%, #210b08 100%) !important;
+        }
+        .minigra-kontener.motyw-piernik .btn-strzalka {
+            background: linear-gradient(145deg, #c45b2a, #7f1d1d) !important;
+            border: 1px solid #ffd166;
+        }
+        .minigra-kontener.motyw-animowany-kosmos #plotno-tla-minigry,
+        .minigra-kontener.motyw-animowany-lodowiec #plotno-tla-minigry,
+        .minigra-kontener.motyw-animowany-zorza #plotno-tla-minigry {
+            display: block;
+            z-index: 0;
+        }
+
+        .pasek-statusu-minigry {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.05rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            background: rgba(0,0,0,0.45);
+            padding: 6px 12px;
+            border-radius: 8px;
+            gap: 8px;
+        }
+
+        .pasek-czasu-tlo {
+            width: 100%;
+            height: 10px;
+            background: #0b1f16;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            border: 1px solid rgba(252, 191, 73, 0.6);
+        }
+
+        .pasek-czasu-wypelnienie {
+            width: 100%;
+            height: 100%;
+            background: #2a9d8f;
+            transition: width 0.05s linear, background-color 0.2s;
+        }
+
+        .strzalka-ekran {
+            width: 108px;
+            height: 108px;
+            margin: 0 auto 8px auto;
+            background: rgba(11, 31, 22, 0.88);
+            border: 3px solid var(--kolor-zlota);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.4rem;
+            box-shadow: inset 0 0 14px rgba(0,0,0,0.8);
+            transition: transform 0.1s, border-color 0.1s;
+        }
+
+        .strzalka-ekran.trafienie {
+            border-color: #2a9d8f;
+            transform: scale(1.06);
+        }
+
+        .strzalka-ekran.blad {
+            border-color: #ff0000;
+            background: rgba(89, 13, 13, 0.92);
+            transform: scale(0.95);
+        }
+
+        .przyciski-strzalek {
+            display: grid;
+            grid-template-columns: repeat(3, 56px);
+            gap: 6px;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .btn-strzalka {
+            height: 46px;
+            font-size: 1.35rem;
+            background: var(--kolor-akcentu);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.65);
+            border-radius: 9px;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        .btn-strzalka:active { transform: scale(0.92); }
+
+        .btn-powrot {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background: rgba(73, 80, 87, 0.92);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.7);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .podsumowanie-rundy {
+            display: none;
+            background: rgba(10, 25, 18, 0.95);
+            border: 2px solid var(--kolor-zlota);
+            border-radius: 12px;
+            padding: 14px;
+            margin-top: 8px;
+        }
+
+        .podsumowanie-rundy.widoczne {
+            display: block;
+        }
+
+        .podsumowanie-rundy[hidden] {
+            display: none !important;
+        }
+
+        .podsumowanie-rundy h3 {
+            color: var(--kolor-zlota);
+            font-size: 1.25rem;
+            margin-bottom: 10px;
+        }
+
+        .stat-rundy-wiersz {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 10px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 7px;
+            margin-bottom: 6px;
+            font-size: 0.98rem;
+        }
+
+        .btn-dalej-lobby {
+            margin-top: 10px;
+            padding: 10px 18px;
+            font-size: 1rem;
+            font-weight: bold;
+            background: #2a9d8f;
+            color: white;
+            border: 1px solid var(--kolor-zlota);
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Wyposażony Mikołaj w prawym górnym rogu - widoczny TYLKO podczas grania w mini-grę -->
+    <div id="mikolaj-rog-ekranu">
+        <canvas id="plotno-mikolaja" width="84" height="84"></canvas>
+        <small id="mikolaj-rog-nazwa">Brak Mikołaja</small>
+    </div>
+
+    <div class="kontener">
+        <header class="karta-kolorowa">
+            <h1 id="tytul-gry">🎄 Świąteczny Komis Aut 🏎️</h1>
+            <div class="statystyki">
+                <div class="stat-box">💰 Monety: <span id="licznik-monet">260</span></div>
+                <div class="stat-box">⭐ Sprzedane auta: <span id="licznik-punktow">0</span></div>
+                <div class="stat-box">🎅 Mikołaj: <span id="aktywny-mikolaj-nazwa">Brak</span></div>
+                <div class="stat-box">🎨 Tło: <span id="aktywne-tlo-nazwa">🎄 Klasyczna Choinka</span></div>
+            </div>
+        </header>
+
+        <div class="instrukcja">
+            <strong>Instrukcja:</strong> Co <strong>20 dobrych wyborów</strong> w mini-grze dostajesz +1 serce (gdy brakuje do 3) lub +10 monet (gdy masz pełne 3 serca). Po wylosowaniu Mikołaja w sklepie kliknij <strong>Wyposaż</strong> (aktywny pokazuje <strong>Wyposażone</strong>) — pojawi się w prawym górnym rogu podczas mini-gry i zamacha ręką w stronę planszy.
+        </div>
+
+        <!-- WIDOK 1: GŁÓWNE LOBBY -->
+        <div id="widok-lobby" class="widok aktywny">
+            <div class="lobby-uklad">
+                <div class="karta karta-kolorowa">
+                    <h2>🏪 Giełda i Menu</h2>
+
+                    <div class="przyciski-lobby-gora">
+                        <button class="btn-minigra-start" onclick="uruchomMinigre()">
+                            🎮 Mini-gra
+                        </button>
+                        <button class="btn-otworz-sklep" onclick="przelaczWidok('sklep')">
+                            🛒 Sklep (Tła i Mikołaje)
+                        </button>
+                        <button class="btn-otworz-ustawienia" onclick="przelaczWidok('ustawienia')">
+                            ⚙️ Ustawienia
+                        </button>
+                    </div>
+
+                    <p style="margin-bottom: 8px; font-weight: bold; color: #fcbf49; font-size: 0.95rem;">
+                        Wybierz pojazd do warsztatu (1 miejsce w garażu):
+                    </p>
+                    <div class="siatka-gieldy" id="lista-gieldy"></div>
+                </div>
+
+                <div class="karta karta-kolorowa">
+                    <h2>🔧 Twój Warsztat Świąteczny</h2>
+                    <canvas id="plotno-auta" width="390" height="190"></canvas>
+
+                    <div class="info-auta" id="opis-auta">
+                        Garaż jest pusty. Kup pojazd z jednego z 4 okienek po lewej!
+                    </div>
+
+                    <div class="akcje-warsztatu">
+                        <button class="akcja btn-remont" id="btn-remont" onclick="remontujAuto()" disabled>
+                            🔧 Wyremontuj pojazd
+                        </button>
+                        <button class="akcja btn-tuning" id="btn-tuning" onclick="ulepszAuto()" disabled>
+                            ✨ Świąteczny Tuning
+                        </button>
+                        <button class="akcja btn-sprzedaj" id="btn-sprzedaj" onclick="sprzedajAuto()" disabled>
+                            💵 Sprzedaj pojazd
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WIDOK 2: ODDZIELNE LOBBY SKLEPU -->
+        <div id="widok-sklep" class="widok">
+            <div class="pod-lobby-kontener karta-kolorowa">
+                <div class="pod-lobby-naglowek">
+                    <h2>🛒 Lobby Sklepu</h2>
+                    <button class="btn-powrot" style="margin-top: 0;" onclick="przelaczWidok('lobby')">⬅️ Wróć do Lobby</button>
+                </div>
+
+                <div class="zakladki-sklepu">
+                    <button class="btn-zakladka aktywna" id="zakladka-tla" onclick="przelaczZakladkeSklepu('tla')">🎨 Tła do Mini-gry</button>
+                    <button class="btn-zakladka" id="zakladka-mikolaje" onclick="przelaczZakladkeSklepu('mikolaje')">🎅 Mikołaje (Skrzynki i Moce)</button>
+                </div>
+
+                <div class="sekcja-sklepu aktywna" id="sekcja-tla">
+                    <p style="margin-bottom: 12px; color: #d8e2dc; font-size: 0.9rem;">
+                        Wybierz lub kup tło do mini-gry ze strzałkami.
+                    </p>
+                    <div class="siatka-tel" id="sklep-tel"></div>
+                </div>
+
+                <div class="sekcja-sklepu" id="sekcja-mikolaje">
+                    <div class="panel-skrzynek">
+                        <div class="karta-skrzynki">
+                            <h3>🎁 Skrzynka Mikołaja</h3>
+                            <p>Losuje jednego z 30 Mikołajów. Duplikat = zwrot <strong>50 monet</strong> (50% ceny).</p>
+                            <button class="btn-akcja-sklepu" id="btn-skrzynka-zwykla" onclick="otworzSkrzynke(100, false)">
+                                Otwórz (100 💰)
+                            </button>
+                        </div>
+
+                        <div class="karta-skrzynki">
+                            <h3>✨ Złota Skrzynka Mikołaja</h3>
+                            <p>Wyższa szansa na mocniejszych Mikołajów. Duplikat = zwrot <strong>125 monet</strong> (50% ceny).</p>
+                            <button class="btn-akcja-sklepu" id="btn-skrzynka-zlota" onclick="otworzSkrzynke(250, true)">
+                                Otwórz (250 💰)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="komunikat-losowania" id="komunikat-losowania">
+                        Odblokowane Mikołaje: <strong id="licznik-odblokowanych-mikolajow">0</strong> / 30. Po wylosowaniu kliknij <strong>Wyposaż</strong> na karcie Mikołaja.
+                    </div>
+
+                    <div class="siatka-mikolajow" id="lista-mikolajow"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WIDOK 3: ODDZIELNE LOBBY USTAWIEŃ -->
+        <div id="widok-ustawienia" class="widok">
+            <div class="pod-lobby-kontener karta-kolorowa">
+                <div class="pod-lobby-naglowek">
+                    <h2>⚙️ Lobby Ustawień</h2>
+                    <button class="btn-powrot" style="margin-top: 0;" onclick="przelaczWidok('lobby')">⬅️ Wróć do Lobby</button>
+                </div>
+
+                <div class="lista-ustawien">
+                    <div class="wiersz-ustawienia">
+                        <div>
+                            <strong style="color: var(--kolor-zlota);">🎵 Muzyka w tle (Lobby, Sklep, Ustawienia)</strong>
+                            <small style="display: block; color: #d8e2dc;">Delikatna świąteczna melodyjka gra we wszystkich lobby (milknie tylko w mini-grze).</small>
+                        </div>
+                        <button class="btn-przelacznik" id="btn-muzyka" onclick="przelaczMuzyke()">Włączona</button>
+                    </div>
+
+                    <div class="wiersz-ustawienia">
+                        <div>
+                            <strong style="color: var(--kolor-zlota);">🔊 Dźwięki strzałek i akcji</strong>
+                            <small style="display: block; color: #d8e2dc;">Każda strzałka w mini-grze gra inny dźwięk.</small>
+                        </div>
+                        <button class="btn-przelacznik" id="btn-dzwieki" onclick="przelaczDzwieki()">Włączone</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WIDOK 4: KOMPAKTOWA PLANSZA OSOBNEJ MINI-GRY -->
+        <div id="widok-minigra" class="widok">
+            <div class="minigra-kontener karta-kolorowa" id="minigra-box">
+                <canvas id="plotno-tla-minigry" width="480" height="390"></canvas>
+
+                <div class="minigra-zawartosc">
+                    <h2 style="color: var(--kolor-zlota); margin-bottom: 8px; font-size: 1.2rem;">🎅 Fabryka Prezentów</h2>
+
+                    <div id="aktywny-ekran-minigry">
+                        <div class="pasek-statusu-minigry">
+                            <div id="wyswietlacz-serc">❤️❤️❤️</div>
+                            <div>✅ <span id="postep-20">0</span>/20</div>
+                            <div>Runda: <span id="zarobek-rundy" style="color: #fcbf49;">0</span> 💰</div>
+                        </div>
+
+                        <div class="pasek-czasu-tlo">
+                            <div class="pasek-czasu-wypelnienie" id="pasek-czasu-strzalki"></div>
+                        </div>
+
+                        <div class="strzalka-ekran" id="ekran-strzalki">⬆️</div>
+                        <p id="komunikat-minigry" style="height: 20px; font-weight: bold; font-size: 0.9rem; color: #fcbf49; text-shadow: 1px 1px 3px #000;"></p>
+
+                        <div class="przyciski-strzalek">
+                            <div></div>
+                            <button class="btn-strzalka" onclick="sprawdzRuch('ArrowUp')">⬆️</button>
+                            <div></div>
+                            <button class="btn-strzalka" onclick="sprawdzRuch('ArrowLeft')">⬅️</button>
+                            <button class="btn-strzalka" onclick="sprawdzRuch('ArrowDown')">⬇️</button>
+                            <button class="btn-strzalka" onclick="sprawdzRuch('ArrowRight')">➡️</button>
+                        </div>
+
+                        <button class="btn-powrot" onclick="przelaczWidok('lobby')">⬅️ Wyjdź do Lobby</button>
+                    </div>
+
+                    <div class="podsumowanie-rundy" id="podsumowanie-rundy" hidden>
+                        <h3>💔 Koniec Rundy! (3 serca stracone)</h3>
+                        <div class="stat-rundy-wiersz">
+                            <span>💰 Zarobione monety:</span>
+                            <strong id="stat-monety">0</strong>
+                        </div>
+                        <div class="stat-rundy-wiersz">
+                            <span>✅ Trafione strzałki:</span>
+                            <strong id="stat-trafienia">0</strong>
+                        </div>
+                        <div class="stat-rundy-wiersz">
+                            <span>❌ Błędy / brak czasu:</span>
+                            <strong id="stat-bledy">0</strong>
+                        </div>
+                        <div class="stat-rundy-wiersz">
+                            <span>🔥 Najlepsza seria:</span>
+                            <strong id="stat-seria">0</strong>
+                        </div>
+                        <button class="btn-dalej-lobby" onclick="przelaczWidok('lobby')">🏠 Wróć do Lobby</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let monety = 500;
+        let sprzedaneAuta = 0;
+        let aktywnyWidok = 'lobby';
+        let aktywnaZakladkaSklepu = 'tla';
+        let rundaZakonczona = false;
+
+        let muzykaWlaczona = true;
+        let dzwiekiWlaczona = true;
+
+        let serca = 3;
+        let zarobekWRundzie = 0;
+        let trafieniaWRundzie = 0;
+        let bledyWRundzie = 0;
+        let aktualnaSeria = 0;
+        let najlepszaSeria = 0;
+        let dobreWyboryDoPremii = 0;
+        let tarczaOchronnaDostepna = false;
+
+        const BAZOWY_LIMIT_CZASU_STRZALKI = 5000;
+        let aktualnyLimitCzasuStrzalki = 5000;
+        let czasStartuStrzalki = 0;
+        let interwalStrzalki = null;
+
+        const kierunki = [
+            { kod: 'ArrowUp',    symbol: '⬆️', czestotliwosc: 523.25 },
+            { kod: 'ArrowRight', symbol: '➡️', czestotliwosc: 659.25 },
+            { kod: 'ArrowDown',  symbol: '⬇️', czestotliwosc: 392.00 },
+            { kod: 'ArrowLeft',  symbol: '⬅️', czestotliwosc: 440.00 }
+        ];
+        let aktualnaStrzalka = kierunki[0];
+
+        const katalogMikolajow = [
+            { id: 1,  nazwa: "Mikołaj Klasyczny",    kolorCzapki: "#e63946", moc: "bonus_monety", wartosc: 5,    opis: "+5 monet za każdą strzałkę" },
+            { id: 2,  nazwa: "Mikołaj Zegarmistrz",   kolorCzapki: "#2a9d8f", moc: "dodatkowy_czas", wartosc: 1000, opis: "+1 sekunda na kliknięcie strzałki" },
+            { id: 3,  nazwa: "Mikołaj Ekspert Czasu",  kolorCzapki: "#3a86ff", moc: "dodatkowy_czas", wartosc: 2000, opis: "+2 sekundy na kliknięcie strzałki" },
+            { id: 4,  nazwa: "Mikołaj Sercowy",       kolorCzapki: "#ff006e", moc: "start_serce",    wartosc: 1,    opis: "Zaczynasz rundę z +1 dodatkowym sercem" },
+            { id: 5,  nazwa: "Mikołaj Skarbiec",      kolorCzapki: "#fcbf49", moc: "bonus_monety", wartosc: 10,   opis: "+10 monet za każdą strzałkę" },
+            { id: 6,  nazwa: "Mikołaj Sprytny",       kolorCzapki: "#8338ec", moc: "bonus_seria",    wartosc: 8,    opis: "+8 monet co 3 trafienia z rzędu" },
+            { id: 7,  nazwa: "Mikołaj Obrońca",       kolorCzapki: "#06d6a0", moc: "tarcza_blad",    wartosc: 1,    opis: "Chroni przed utratą serca przy 1 błędzie w rundzie" },
+            { id: 8,  nazwa: "Mikołaj Błyskawica",    kolorCzapki: "#fb5607", moc: "dodatkowy_czas", wartosc: 1500, opis: "+1.5 sekundy na kliknięcie strzałki" },
+            { id: 9,  nazwa: "Mikołaj Kupiec",        kolorCzapki: "#ffbe0b", moc: "bonus_monety", wartosc: 12,   opis: "+12 monet za każdą strzałkę" },
+            { id: 10, nazwa: "Mikołaj Lodowy",        kolorCzapki: "#4cc9f0", moc: "dodatkowy_czas", wartosc: 1000, opis: "+1 sekunda czasu + 4 monety" },
+            { id: 11, nazwa: "Mikołaj Piernikowy",    kolorCzapki: "#9b2226", moc: "bonus_monety", wartosc: 8,    opis: "+8 monet za każdą strzałkę" },
+            { id: 12, nazwa: "Mikołaj Leśny",         kolorCzapki: "#2b9348", moc: "bonus_seria",    wartosc: 12,   opis: "+12 monet co 3 trafienia z rzędu" },
+            { id: 13, nazwa: "Mikołaj Gwiazdkowy",    kolorCzapki: "#ffd166", moc: "bonus_monety", wartosc: 15,   opis: "+15 monet za każdą strzałkę" },
+            { id: 14, nazwa: "Mikołaj Szron",         kolorCzapki: "#90e0ef", moc: "dodatkowy_czas", wartosc: 2000, opis: "+2 sekundy na kliknięcie strzałki" },
+            { id: 15, nazwa: "Mikołaj Weteran",       kolorCzapki: "#c1121f", moc: "start_serce",    wartosc: 1,    opis: "+1 serce na start rundy" },
+            { id: 16, nazwa: "Mikołaj Neonowy",       kolorCzapki: "#f72585", moc: "bonus_monety", wartosc: 18,   opis: "+18 monet za każdą strzałkę" },
+            { id: 17, nazwa: "Mikołaj Kosmiczny",     kolorCzapki: "#7209b7", moc: "dodatkowy_czas", wartosc: 1500, opis: "+1.5 sekundy na kliknięcie strzałki" },
+            { id: 18, nazwa: "Mikołaj Tarcza",        kolorCzapki: "#118ab2", moc: "tarcza_blad",    wartosc: 1,    opis: "1 darmowy błąd w rundzie bez utraty serca" },
+            { id: 19, nazwa: "Mikołaj Mistrz Serii",  kolorCzapki: "#f77f00", moc: "bonus_seria",    wartosc: 20,   opis: "+20 monet co 3 trafienia z rzędu" },
+            { id: 20, nazwa: "Mikołaj Diamentowy",    kolorCzapki: "#48cae4", moc: "bonus_monety", wartosc: 22,   opis: "+22 monet za każdą strzałkę" },
+            { id: 21, nazwa: "Mikołaj Cierpliwy",     kolorCzapki: "#52b788", moc: "dodatkowy_czas", wartosc: 2000, opis: "+2 sekundy na kliknięcie strzałki" },
+            { id: 22, nazwa: "Mikołaj Fortuna",       kolorCzapki: "#ffb703", moc: "bonus_monety", wartosc: 25,   opis: "+25 monet za każdą strzałkę" },
+            { id: 23, nazwa: "Mikołaj Szmaragd",      kolorCzapki: "#00b4d8", moc: "bonus_seria",    wartosc: 25,   opis: "+25 monet co 3 trafienia z rzędu" },
+            { id: 24, nazwa: "Mikołaj Strażnik",      kolorCzapki: "#e63946", moc: "tarcza_blad",    wartosc: 1,    opis: "1 darmowy błąd w rundzie bez utraty serca" },
+            { id: 25, nazwa: "Mikołaj Polarny",       kolorCzapki: "#ade8f4", moc: "dodatkowy_czas", wartosc: 2000, opis: "+2 sekundy na kliknięcie strzałki" },
+            { id: 26, nazwa: "Mikołaj Rubinowy",      kolorCzapki: "#d00000", moc: "bonus_monety", wartosc: 30,   opis: "+30 monet za każdą strzałkę" },
+            { id: 27, nazwa: "Mikołaj Biegacz",       kolorCzapki: "#ff9f1c", moc: "dodatkowy_czas", wartosc: 1500, opis: "+1.5 sekundy na kliknięcie strzałki" },
+            { id: 28, nazwa: "Mikołaj Szczęścia",     kolorCzapki: "#3a86ff", moc: "bonus_seria",    wartosc: 35,   opis: "+35 monet co 3 trafienia z rzędu" },
+            { id: 29, nazwa: "Mikołaj Królewski",     kolorCzapki: "#ffd60a", moc: "bonus_monety", wartosc: 40,   opis: "+40 monet za każdą strzałkę" },
+            { id: 30, nazwa: "Arcymikołaj Złoty",    kolorCzapki: "#ffbe0b", moc: "bonus_monety", wartosc: 50,   opis: "Legendarny: +50 monet za każdą strzałkę!" }
+        ];
+
+        let odblokowaniMikolaje = [];
+        let wyposazonyMikolajId = null;
+
+        const motywyTela = [
+            { id: 'choinka', nazwa: '🎄 Klasyczna Choinka', opis: 'Tradycyjne zielone, leśne tło świąteczne.', cena: 0, klasaCss: 'motyw-choinka', trybAnimacji: null },
+            { id: 'kameleon', nazwa: '🌈 Kameleon RGB', opis: 'Tło oraz przyciski strzałek zmieniają kolory przy każdym ruchu!', cena: 160, klasaCss: 'motyw-kameleon', trybAnimacji: null },
+            { id: 'kosmos', nazwa: '🌌 Świąteczny Kosmos', opis: 'Animowane tło z ruchomymi gwiazdami.', cena: 260, klasaCss: 'motyw-animowany-kosmos', trybAnimacji: 'kosmos' },
+            { id: 'lodowiec', nazwa: '❄️ Zimowy Lodowiec', opis: 'Animowane płatki śniegu spadające w tle.', cena: 340, klasaCss: 'motyw-animowany-lodowiec', trybAnimacji: 'lodowiec' },
+            { id: 'piernik', nazwa: '🍪 Neonowy Piernik', opis: 'Ciepłe piernikowe tło z bordowo-złotymi klawiszami.', cena: 420, klasaCss: 'motyw-piernik', trybAnimacji: null },
+            { id: 'zorza', nazwa: '✨ Złota Zorza', opis: 'Animowane fale świetlne zorzy polarnej.', cena: 550, klasaCss: 'motyw-animowany-zorza', trybAnimacji: 'zorza' }
+        ];
+
+        let odblokowaneTla = ['choinka'];
+        let wybraneTloId = 'choinka';
+
+        const paletyKameleona = [
+            { tlo: '#1d3557', klawisz: '#e63946' },
+            { tlo: '#3c096c', klawisz: '#ff9e00' },
+            { tlo: '#004b49', klawisz: '#ef476f' },
+            { tlo: '#590d22', klawisz: '#00b4d8' },
+            { tlo: '#2b2d42', klawisz: '#f77f00' }
+        ];
+
+        const katalogAut = [
+            { id: 'maluch', nazwa: 'Świąteczny Maluch', typ: 'klasyk', kolor: '#e63946', akcentKolor: '#ffccd5', cenaKupna: 100, kosztRemontu: 60, kosztTuningu: 80, wartoscBazowa: 135, bonusRemont: 110, bonusTuning: 145, cooldownPoUzyciu: 4 },
+            { id: 'suv', nazwa: 'Reniferowy SUV 4x4', typ: 'suv', kolor: '#2a9d8f', akcentKolor: '#99e2b4', cenaKupna: 250, kosztRemontu: 125, kosztTuningu: 165, wartoscBazowa: 330, bonusRemont: 235, bonusTuning: 305, cooldownPoUzyciu: 4 },
+            { id: 'kamper', nazwa: 'Zimowy Kamper Elfów', typ: 'kamper', kolor: '#8ac926', akcentKolor: '#ffca3a', cenaKupna: 340, kosztRemontu: 155, kosztTuningu: 205, wartoscBazowa: 445, bonusRemont: 290, bonusTuning: 380, cooldownPoUzyciu: 4 },
+            { id: 'sanie', nazwa: 'Sanie Świętego Mikołaja', typ: 'sanie', kolor: '#c1121f', akcentKolor: '#fcbf49', cenaKupna: 410, kosztRemontu: 190, kosztTuningu: 240, wartoscBazowa: 530, bonusRemont: 350, bonusTuning: 460, cooldownPoUzyciu: 4 },
+            { id: 'roadster', nazwa: 'Lodowy Roadster', typ: 'sport', kolor: '#4cc9f0', akcentKolor: '#ffffff', cenaKupna: 520, kosztRemontu: 220, kosztTuningu: 300, wartoscBazowa: 660, bonusRemont: 400, bonusTuning: 560, cooldownPoUzyciu: 4 },
+            { id: 'porsche', nazwa: 'Świąteczne Porsche 911', typ: 'sport', kolor: '#3a86ff', akcentKolor: '#caf0f8', cenaKupna: 650, kosztRemontu: 270, kosztTuningu: 370, wartoscBazowa: 820, bonusRemont: 480, bonusTuning: 690, cooldownPoUzyciu: 4 },
+            { id: 'sanki_zlote', nazwa: 'Złote Sanki Króla Elfów', typ: 'sanie', kolor: '#7209b7', akcentKolor: '#ffd166', cenaKupna: 880, kosztRemontu: 360, kosztTuningu: 490, wartoscBazowa: 1120, bonusRemont: 650, bonusTuning: 940, cooldownPoUzyciu: 4 },
+            { id: 'lambo', nazwa: 'Mikołajowe Lamborghini', typ: 'supercar', kolor: '#ffbe0b', akcentKolor: '#fb5607', cenaKupna: 1150, kosztRemontu: 480, kosztTuningu: 680, wartoscBazowa: 1480, bonusRemont: 880, bonusTuning: 1320, cooldownPoUzyciu: 4 }
+        ];
+
+        let blokadyAut = {};
+        katalogAut.forEach(a => blokadyAut[a.id] = 0);
+
+        const LICZBA_OKIENKOW_GIELDY = 4;
+        let ofertyGieldy = [];
+        let aktualneAuto = null;
+
+        function losujNoweAutoDoOferty(wykluczoneId = []) {
+            Object.keys(blokadyAut).forEach(id => {
+                if (blokadyAut[id] > 0) blokadyAut[id]--;
+            });
+
+            let kandydaci = katalogAut.filter(a => blokadyAut[a.id] === 0 && !wykluczoneId.includes(a.id));
+            if (kandydaci.length === 0) kandydaci = katalogAut.filter(a => !wykluczoneId.includes(a.id));
+            if (kandydaci.length === 0) kandydaci = [...katalogAut];
+
+            const wylosowane = kandydaci[Math.floor(Math.random() * kandydaci.length)];
+            blokadyAut[wylosowane.id] = wylosowane.cooldownPoUzyciu;
+            return wylosowane;
+        }
+
+        function zainicjujGielde() {
+            // Pierwsza oferta to zawsze najtańszy samochód, żeby po zakupie skrzynki
+            // gracz nadal miał dostępny pojazd na start.
+            ofertyGieldy = [katalogAut[0]];
+            const uzyteId = [katalogAut[0].id];
+            for (let i = 1; i < LICZBA_OKIENKOW_GIELDY; i++) {
+                const nowe = losujNoweAutoDoOferty(uzyteId);
+                ofertyGieldy.push(nowe);
+                uzyteId.push(nowe.id);
+            }
+        }
+
+        // --- AUDIO ---
+        let audioCtx = null;
+        let interwalMuzyki = null;
+        let nutaIndeks = 0;
+
+        const melodiaLobby = [
+            659.25, 659.25, 659.25, 0,
+            659.25, 659.25, 659.25, 0,
+            659.25, 783.99, 523.25, 587.33,
+            659.25, 0, 0, 0
+        ];
+
+        function zapewnijAudioCtx() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function zagrajDzwiek(czestotliwosc, typFali = 'sine', czasTrwania = 0.14) {
+            if (!dzwiekiWlaczona) return;
+            try {
+                zapewnijAudioCtx();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = typFali;
+                osc.frequency.setValueAtTime(czestotliwosc, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + czasTrwania);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + czasTrwania);
+            } catch (e) {}
+        }
+
+        function czyWidokLobby() {
+            return aktywnyWidok === 'lobby' || aktywnyWidok === 'sklep' || aktywnyWidok === 'ustawienia';
+        }
+
+        function zagrajNuteMuzyki() {
+            if (!muzykaWlaczona || !czyWidokLobby()) return;
+            const czest = melodiaLobby[nutaIndeks % melodiaLobby.length];
+            nutaIndeks++;
+            if (!czest) return;
+            try {
+                if (!audioCtx || audioCtx.state !== 'running') return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(czest, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.045, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 0.28);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.28);
+            } catch (e) {}
+        }
+
+        function uruchomPetleMuzyki() {
+            clearInterval(interwalMuzyki);
+            interwalMuzyki = setInterval(zagrajNuteMuzyki, 320);
+        }
+
+        document.addEventListener('pointerdown', () => { try { zapewnijAudioCtx(); } catch (e) {} });
+        document.addEventListener('keydown', () => { try { zapewnijAudioCtx(); } catch (e) {} });
+
+        function przelaczMuzyke() {
+            muzykaWlaczona = !muzykaWlaczona;
+            if (muzykaWlaczona) try { zapewnijAudioCtx(); } catch (e) {}
+            aktualizujPrzyciskiUstawien();
+        }
+
+        function przelaczDzwieki() {
+            dzwiekiWlaczona = !dzwiekiWlaczona;
+            if (dzwiekiWlaczona) zagrajDzwiek(523.25, 'sine', 0.12);
+            aktualizujPrzyciskiUstawien();
+        }
+
+        function aktualizujPrzyciskiUstawien() {
+            const btnM = document.getElementById('btn-muzyka');
+            const btnD = document.getElementById('btn-dzwieki');
+            if (btnM) {
+                btnM.innerText = muzykaWlaczona ? "Włączona" : "Wyłączona";
+                btnM.classList.toggle('wylaczone', !muzykaWlaczona);
+            }
+            if (btnD) {
+                btnD.innerText = dzwiekiWlaczona ? "Włączone" : "Wyłączone";
+                btnD.classList.toggle('wylaczone', !dzwiekiWlaczona);
+            }
+        }
+
+        // --- SKRZYNKI I MIKOŁAJE ---
+        function przelaczZakladkeSklepu(zakladka) {
+            aktywnaZakladkaSklepu = zakladka;
+            document.getElementById('zakladka-tla').classList.toggle('aktywna', zakladka === 'tla');
+            document.getElementById('zakladka-mikolaje').classList.toggle('aktywna', zakladka === 'mikolaje');
+            document.getElementById('sekcja-tla').classList.toggle('aktywna', zakladka === 'tla');
+            document.getElementById('sekcja-mikolaje').classList.toggle('aktywna', zakladka === 'mikolaje');
+        }
+
+        function otworzSkrzynke(cena, czyZlota) {
+            const komunikatEl = document.getElementById('komunikat-losowania');
+            if (!Number.isFinite(cena) || monety < cena) {
+                if (komunikatEl) komunikatEl.textContent = 'Masz za mało monet na tę skrzynkę.';
+                return;
+            }
+
+            const pula = czyZlota
+                ? katalogMikolajow.filter(m => m.id >= 9)
+                : katalogMikolajow;
+            if (!pula.length) return;
+
+            // Losowanie wykonujemy przed pobraniem monet, aby nie było płatności
+            // za nieudaną operację.
+            const wylosowany = pula[Math.floor(Math.random() * pula.length)];
+            if (!wylosowany) return;
+
+            monety -= cena;
+            const juzPosiada = odblokowaniMikolaje.includes(wylosowany.id);
+            if (juzPosiada) {
+                const zwrot = Math.floor(cena * 0.5);
+                monety += zwrot;
+                if (komunikatEl) {
+                    komunikatEl.innerHTML = `♻️ Duplikat: <strong>#${wylosowany.id} ${wylosowany.nazwa}</strong>. Zwrot: <strong>+${zwrot} monet</strong>. Możesz go ponownie wyposażyć na karcie.`;
+                }
+                zagrajDzwiek(392.00, 'triangle', 0.22);
+            } else {
+                odblokowaniMikolaje.push(wylosowany.id);
+                if (komunikatEl) {
+                    komunikatEl.innerHTML = `🎉 Wylosowano: <strong>#${wylosowany.id} ${wylosowany.nazwa}</strong>! Na karcie tego Mikołaja kliknij <strong>Wyposaż</strong>.`;
+                }
+                zagrajDzwiek(783.99, 'triangle', 0.25);
+            }
+
+            aktualizujWszystkieWidoki();
+            renderujKartyMikolajow();
+        }
+
+        function wyposazMikolaja(idMikolaja) {
+            const id = Number(idMikolaja);
+            if (!odblokowaniMikolaje.includes(id)) return;
+            const mikolaj = katalogMikolajow.find(m => m.id === id);
+            if (!mikolaj) return;
+
+            wyposazonyMikolajId = id;
+            zagrajDzwiek(587.33, 'sine', 0.14);
+            aktualizujWszystkieWidoki();
+            renderujKartyMikolajow();
+            const komunikatEl = document.getElementById('komunikat-losowania');
+            if (komunikatEl) komunikatEl.innerHTML = `✅ Wyposażono: <strong>${mikolaj.nazwa}</strong>. Mikołaj pojawi się w prawym górnym rogu podczas mini-gry.`;
+        }
+
+        function renderujKartyMikolajow() {
+            const lista = document.getElementById('lista-mikolajow');
+            if (!lista) return;
+            lista.innerHTML = '';
+
+            katalogMikolajow.forEach(m => {
+                const zdobyty = odblokowaniMikolaje.includes(m.id);
+                const wyposazony = wyposazonyMikolajId === m.id;
+                const karta = document.createElement('div');
+                karta.className = 'karta-mikolaja' + (wyposazony ? ' wyposazony-karta' : (!zdobyty ? ' niezdobyty' : ''));
+
+                const opis = document.createElement('div');
+                const nazwa = document.createElement('strong');
+                nazwa.style.color = m.kolorCzapki;
+                nazwa.textContent = `#${m.id} ${m.nazwa}`;
+                const szczegoly = document.createElement('small');
+                szczegoly.style.cssText = 'display:block;color:#d8e2dc;font-size:0.8rem;margin-top:4px;';
+                szczegoly.textContent = m.opis;
+                opis.append(nazwa, szczegoly);
+
+                const przycisk = document.createElement('button');
+                przycisk.type = 'button';
+                przycisk.className = 'btn-akcja-sklepu' + (wyposazony ? ' wybrane' : '');
+                if (!zdobyty) {
+                    przycisk.textContent = 'Ze skrzynki';
+                    przycisk.disabled = true;
+                } else if (wyposazony) {
+                    przycisk.textContent = 'Wyposażone';
+                    przycisk.disabled = true;
+                } else {
+                    przycisk.textContent = 'Wyposaż';
+                    przycisk.disabled = false;
+                    przycisk.addEventListener('click', () => wyposazMikolaja(m.id));
+                }
+
+                karta.append(opis, przycisk);
+                lista.appendChild(karta);
+            });
+        }
+
+        // --- MACHANIE MIKOŁAJA W PRAWYM GÓRNYM ROGU TYLKO PODCZAS MINI-GRY ---
+        let animMikolajId = null;
+
+        function rysujMachajacegoMikolaja() {
+            const box = document.getElementById('mikolaj-rog-ekranu');
+            const mikolaj = katalogMikolajow.find(m => m.id === wyposazonyMikolajId);
+
+            if (aktywnyWidok !== 'minigra' || !mikolaj) {
+                box.classList.remove('aktywny-w-minigrze');
+                cancelAnimationFrame(animMikolajId);
+                return;
+            }
+
+            box.classList.add('aktywny-w-minigrze');
+            document.getElementById('mikolaj-rog-nazwa').innerText = mikolaj.nazwa;
+
+            const canvas = document.getElementById('plotno-mikolaja');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const machanie = Math.sin(Date.now() * 0.01) * 0.65;
+
+            // Strój zależy od nazwy Mikołaja, a nie tylko od koloru czapki.
+            const nazwa = mikolaj.nazwa.toLowerCase();
+            let kolorStroju = "#d62828";
+            let kolorAkcentu = "#ffffff";
+            let dodatek = "klasyczny";
+            if (nazwa.includes("lodowy") || nazwa.includes("szron") || nazwa.includes("polarny")) {
+                kolorStroju = "#70d6ff"; kolorAkcentu = "#eafaff"; dodatek = "lodowy";
+            } else if (nazwa.includes("piernikowy")) {
+                kolorStroju = "#8d5524"; kolorAkcentu = "#f4d6a0"; dodatek = "piernik";
+            } else if (nazwa.includes("leśny") || nazwa.includes("szmaragd")) {
+                kolorStroju = "#238b45"; kolorAkcentu = "#caffbf"; dodatek = "lesny";
+            } else if (nazwa.includes("kosmiczny") || nazwa.includes("neonowy")) {
+                kolorStroju = nazwa.includes("kosmiczny") ? "#5426a8" : "#e83e8c";
+                kolorAkcentu = "#f8f0ff"; dodatek = "gwiazdy";
+            } else if (nazwa.includes("złoty") || nazwa.includes("królewski") || nazwa.includes("gwiazdkowy") || nazwa.includes("fortuna")) {
+                kolorStroju = "#d99b00"; kolorAkcentu = "#fff1a8"; dodatek = "krolewski";
+            } else if (nazwa.includes("rubinowy") || nazwa.includes("klasyczny") || nazwa.includes("strażnik")) {
+                kolorStroju = "#b51f32"; kolorAkcentu = "#ffe3e3";
+            } else if (nazwa.includes("błyskawica") || nazwa.includes("biegacz")) {
+                kolorStroju = "#f47721"; kolorAkcentu = "#fff2a6"; dodatek = "blyskawica";
+            } else if (nazwa.includes("diamentowy")) {
+                kolorStroju = "#46b8c8"; kolorAkcentu = "#e8ffff"; dodatek = "diament";
+            }
+
+            // Korpus i futrzane obszycie stroju.
+            ctx.fillStyle = kolorStroju;
+            ctx.beginPath();
+            ctx.arc(44, 58, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = kolorAkcentu;
+            ctx.fillRect(36, 44, 16, 4);
+            ctx.fillRect(40, 54, 8, 8);
+            ctx.fillStyle = "#252525";
+            ctx.fillRect(35, 69, 7, 5);
+            ctx.fillRect(46, 69, 7, 5);
+            if (dodatek === "lodowy") {
+                ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(44, 47); ctx.lineTo(44, 66); ctx.moveTo(36, 56); ctx.lineTo(52, 56); ctx.stroke();
+            } else if (dodatek === "piernik") {
+                ctx.fillStyle = "#fff0c2"; ctx.fillRect(41, 49, 6, 3); ctx.fillRect(41, 59, 6, 3);
+            } else if (dodatek === "lesny") {
+                ctx.fillStyle = "#b7e4c7"; ctx.beginPath(); ctx.arc(44, 57, 4, 0, Math.PI * 2); ctx.fill();
+            } else if (dodatek === "gwiazdy" || dodatek === "krolewski" || dodatek === "diament") {
+                ctx.fillStyle = kolorAkcentu; ctx.font = "10px sans-serif"; ctx.fillText(dodatek === "diament" ? "◆" : "★", 40, 62);
+            } else if (dodatek === "blyskawica") {
+                ctx.fillStyle = "#fff36b"; ctx.beginPath(); ctx.moveTo(47, 48); ctx.lineTo(41, 59); ctx.lineTo(46, 58); ctx.lineTo(42, 68); ctx.lineTo(53, 55); ctx.lineTo(47, 56); ctx.closePath(); ctx.fill();
+            }
+
+            ctx.fillStyle = "#ffcdb2";
+            ctx.beginPath();
+            ctx.arc(44, 34, 11, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(44, 40, 8, 0, Math.PI);
+            ctx.fill();
+
+            ctx.fillStyle = mikolaj.kolorCzapki;
+            ctx.beginPath();
+            ctx.moveTo(33, 28);
+            ctx.lineTo(44, 10);
+            ctx.lineTo(55, 28);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(44, 10, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(30, 50);
+            ctx.rotate(machanie);
+            ctx.strokeStyle = mikolaj.kolorCzapki;
+            ctx.lineWidth = 6;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-16, -12);
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffcdb2";
+            ctx.beginPath();
+            ctx.arc(-17, -13, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            animMikolajId = requestAnimationFrame(rysujMachajacegoMikolaja);
+        }
+
+        // --- ANIMOWANE TŁA W MINI-GRZE ---
+        const czasteczki = Array.from({ length: 38 }, () => ({
+            x: Math.random() * 480,
+            y: Math.random() * 390,
+            r: Math.random() * 2.5 + 1.1,
+            vy: Math.random() * 1.4 + 0.5,
+            faza: Math.random() * Math.PI * 2
+        }));
+
+        let animFrameId = null;
+
+        function rysujAnimowaneTlo(tryb) {
+            const canvas = document.getElementById('plotno-tla-minigry');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (tryb === 'zorza') {
+                for (let i = 0; i < 3; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, 90 + i * 28);
+                    for (let x = 0; x <= canvas.width; x += 20) {
+                        const y = 85 + i * 28 + Math.sin(x * 0.018 + Date.now() * 0.002 + i) * 18;
+                        ctx.lineTo(x, y);
+                    }
+                    ctx.strokeStyle = i === 0 ? "rgba(80, 250, 123, 0.28)" : i === 1 ? "rgba(139, 233, 253, 0.22)" : "rgba(255, 184, 108, 0.2)";
+                    ctx.lineWidth = 14;
+                    ctx.stroke();
+                }
+            }
+
+            for (let c of czasteczki) {
+                if (tryb === 'kosmos') {
+                    c.y += c.vy;
+                    c.x -= c.vy * 0.3;
+                    if (c.y > canvas.height) { c.y = -5; c.x = Math.random() * canvas.width; }
+                    if (c.x < 0) c.x = canvas.width;
+                    ctx.fillStyle = "rgba(255, 250, 210, 0.9)";
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (tryb === 'lodowiec') {
+                    c.y += c.vy * 0.85;
+                    c.x += Math.sin(Date.now() * 0.002 + c.faza) * 0.7;
+                    if (c.y > canvas.height) { c.y = -10; c.x = Math.random() * canvas.width; }
+                    ctx.fillStyle = "rgba(220, 245, 255, 0.85)";
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, c.r + 1, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (tryb === 'zorza') {
+                    c.y += 0.3;
+                    if (c.y > canvas.height) c.y = 0;
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, 1.4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            if (aktywnyWidok === 'minigra') {
+                const motyw = motywyTela.find(m => m.id === wybraneTloId);
+                if (motyw && motyw.trybAnimacji) {
+                    animFrameId = requestAnimationFrame(() => rysujAnimowaneTlo(motyw.trybAnimacji));
+                }
+            }
+        }
+
+        function zastosujWybraneTlo() {
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            animFrameId = null;
+            const box = document.getElementById('minigra-box');
+            const canvas = document.getElementById('plotno-tla-minigry');
+            box.classList.remove('motyw-choinka', 'motyw-kameleon', 'motyw-animowany-kosmos', 'motyw-animowany-lodowiec', 'motyw-animowany-zorza', 'motyw-piernik');
+            const motyw = motywyTela.find(m => m.id === wybraneTloId) || motywyTela[0];
+            if (motyw.klasaCss) box.classList.add(motyw.klasaCss);
+            if (canvas) {
+                canvas.style.display = motyw.trybAnimacji ? 'block' : 'none';
+                const szerokosc = Math.max(1, box.clientWidth);
+                const wysokosc = Math.max(1, box.clientHeight);
+                if (canvas.width !== szerokosc) canvas.width = szerokosc;
+                if (canvas.height !== wysokosc) canvas.height = wysokosc;
+            }
+            if (wybraneTloId === 'kameleon') losujKolorKameleona();
+            if (motyw.trybAnimacji && aktywnyWidok === 'minigra') {
+                rysujAnimowaneTlo(motyw.trybAnimacji);
+            }
+        }
+
+        function losujKolorKameleona() {
+            const box = document.getElementById('minigra-box');
+            const zestaw = paletyKameleona[Math.floor(Math.random() * paletyKameleona.length)];
+            box.style.setProperty('--kameleon-tlo', zestaw.tlo);
+            box.style.setProperty('--kameleon-klawisz', zestaw.klawisz);
+        }
+
+        function kupLubWybierzTlo(idTla) {
+            const motyw = motywyTela.find(m => m.id === idTla);
+            if (!motyw) return;
+            if (odblokowaneTla.includes(idTla)) {
+                wybraneTloId = idTla;
+                zagrajDzwiek(587.33, 'sine', 0.14);
+                aktualizujWszystkieWidoki();
+                return;
+            }
+            if (monety >= motyw.cena) {
+                monety -= motyw.cena;
+                odblokowaneTla.push(idTla);
+                wybraneTloId = idTla;
+                zagrajDzwiek(783.99, 'triangle', 0.22);
+                aktualizujWszystkieWidoki();
+            }
+        }
+
+        function stworzSnieg() {
+            for (let i = 0; i < 24; i++) {
+                let platek = document.createElement('div');
+                platek.className = 'snieg';
+                platek.innerHTML = '❄️';
+                platek.style.left = Math.random() * 100 + 'vw';
+                platek.style.fontSize = (Math.random() * 11 + 10) + 'px';
+                platek.style.animationDuration = (Math.random() * 5 + 4) + 's';
+                platek.style.opacity = Math.random() * 0.8 + 0.2;
+                document.body.appendChild(platek);
+            }
+        }
+
+        // --- PRZEŁĄCZANIE WIDOKÓW I START MINI-GRY ---
+        function przelaczWidok(nazwaWidoku) {
+            aktywnyWidok = nazwaWidoku;
+            clearInterval(interwalStrzalki);
+            interwalStrzalki = null;
+            cancelAnimationFrame(animFrameId);
+            cancelAnimationFrame(animMikolajId);
+            animFrameId = null;
+            animMikolajId = null;
+
+            document.getElementById('widok-lobby').classList.remove('aktywny');
+            document.getElementById('widok-sklep').classList.remove('aktywny');
+            document.getElementById('widok-ustawienia').classList.remove('aktywny');
+            document.getElementById('widok-minigra').classList.remove('aktywny');
+
+            if (nazwaWidoku === 'lobby') document.getElementById('widok-lobby').classList.add('aktywny');
+            else if (nazwaWidoku === 'sklep') document.getElementById('widok-sklep').classList.add('aktywny');
+            else if (nazwaWidoku === 'ustawienia') document.getElementById('widok-ustawienia').classList.add('aktywny');
+            else if (nazwaWidoku === 'minigra') document.getElementById('widok-minigra').classList.add('aktywny');
+
+            if (nazwaWidoku !== 'minigra') {
+                document.getElementById('mikolaj-rog-ekranu').classList.remove('aktywny-w-minigrze');
+            }
+
+            try {
+                aktualizujWszystkieWidoki();
+            } catch (bladWidoku) {
+                console.error('Błąd odświeżania widoku:', bladWidoku);
+            }
+        }
+
+        function uruchomMinigre() {
+            clearInterval(interwalStrzalki);
+            interwalStrzalki = null;
+            if (animFrameId !== null) cancelAnimationFrame(animFrameId);
+            if (animMikolajId !== null) cancelAnimationFrame(animMikolajId);
+            animFrameId = null;
+            animMikolajId = null;
+
+            rundaZakonczona = false;
+            zarobekWRundzie = 0;
+            trafieniaWRundzie = 0;
+            bledyWRundzie = 0;
+            aktualnaSeria = 0;
+            najlepszaSeria = 0;
+            dobreWyboryDoPremii = 0;
+
+            const mikolaj = katalogMikolajow.find(m => m.id === wyposazonyMikolajId);
+            serca = 3;
+            aktualnyLimitCzasuStrzalki = BAZOWY_LIMIT_CZASU_STRZALKI;
+            tarczaOchronnaDostepna = false;
+            if (mikolaj) {
+                if (mikolaj.moc === 'start_serce') serca += mikolaj.wartosc;
+                else if (mikolaj.moc === 'dodatkowy_czas') aktualnyLimitCzasuStrzalki += mikolaj.wartosc;
+                else if (mikolaj.moc === 'tarcza_blad') tarczaOchronnaDostepna = true;
+            }
+
+            // Przełącz widok bez względu na ewentualny błąd odświeżania sklepu.
+            aktywnyWidok = 'minigra';
+            ['widok-lobby', 'widok-sklep', 'widok-ustawienia'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('aktywny');
+            });
+            const widok = document.getElementById('widok-minigra');
+            if (widok) widok.classList.add('aktywny');
+
+            const podsumowanieEl = document.getElementById('podsumowanie-rundy');
+            if (podsumowanieEl) {
+                podsumowanieEl.classList.remove('widoczne');
+                podsumowanieEl.hidden = true;
+                podsumowanieEl.style.display = 'none';
+            }
+            const ekran = document.getElementById('aktywny-ekran-minigry');
+            if (ekran) {
+                ekran.hidden = false;
+                ekran.style.display = 'block';
+            }
+
+            const komunikat = document.getElementById('komunikat-minigry');
+            if (komunikat) komunikat.innerText = `Czas na strzałkę: ${(aktualnyLimitCzasuStrzalki / 1000).toFixed(1)}s`;
+
+            try { aktualizujWszystkieWidoki(); } catch (e) { console.error('Odświeżanie sklepu:', e); }
+            zastosujWybraneTlo();
+            rysujMachajacegoMikolaja();
+            aktualizujSerca();
+            nowaStrzalka();
+        }
+
+        function aktualizujSerca() {
+            let tekstSerc = "";
+            for (let i = 0; i < serca; i++) tekstSerc += "❤️";
+            document.getElementById('wyswietlacz-serc').innerText = tekstSerc || "🖤";
+            document.getElementById('zarobek-rundy').innerText = zarobekWRundzie;
+            document.getElementById('postep-20').innerText = dobreWyboryDoPremii;
+        }
+
+        function nowaStrzalka() {
+            clearInterval(interwalStrzalki);
+            if (aktywnyWidok !== 'minigra' || rundaZakonczona) return;
+
+            const losowy = kierunki[Math.floor(Math.random() * kierunki.length)];
+            aktualnaStrzalka = losowy;
+            document.getElementById('ekran-strzalki').innerText = aktualnaStrzalka.symbol;
+
+            czasStartuStrzalki = Date.now();
+            const pasek = document.getElementById('pasek-czasu-strzalki');
+            pasek.style.width = "100%";
+            pasek.style.backgroundColor = "#2a9d8f";
+
+            interwalStrzalki = setInterval(() => {
+                if (aktywnyWidok !== 'minigra' || rundaZakonczona) {
+                    clearInterval(interwalStrzalki);
+                    return;
+                }
+                const uplynelo = Date.now() - czasStartuStrzalki;
+                const pozostaloProcent = Math.max(0, 100 - (uplynelo / aktualnyLimitCzasuStrzalki) * 100);
+                pasek.style.width = pozostaloProcent + "%";
+                if (pozostaloProcent < 35) pasek.style.backgroundColor = "#d62828";
+                if (uplynelo >= aktualnyLimitCzasuStrzalki) {
+                    clearInterval(interwalStrzalki);
+                    interwalStrzalki = null;
+                    obsluzBlad("Za wolno! Czas minął!");
+                }
+            }, 30);
+        }
+
+        function sprawdzRuch(kodKlawisza) {
+            if (aktywnyWidok !== 'minigra' || rundaZakonczona) return;
+            const ekran = document.getElementById('ekran-strzalki');
+            const komunikat = document.getElementById('komunikat-minigry');
+
+            if (kodKlawisza === aktualnaStrzalka.kod) {
+                zagrajDzwiek(aktualnaStrzalka.czestotliwosc, 'triangle', 0.14);
+
+                trafieniaWRundzie++;
+                aktualnaSeria++;
+                dobreWyboryDoPremii++;
+                if (aktualnaSeria > najlepszaSeria) najlepszaSeria = aktualnaSeria;
+
+                let nagroda = 25 + (aktualnaSeria >= 5 ? 10 : 0);
+                const mikolaj = katalogMikolajow.find(m => m.id === wyposazonyMikolajId);
+
+                if (mikolaj) {
+                    if (mikolaj.moc === 'bonus_monety') nagroda += mikolaj.wartosc;
+                    else if (mikolaj.moc === 'dodatkowy_czas' && mikolaj.id === 10) nagroda += 4;
+                    else if (mikolaj.moc === 'bonus_seria' && aktualnaSeria % 3 === 0) nagroda += mikolaj.wartosc;
+                }
+
+                let dodatkowyKomunikat = "";
+                if (dobreWyboryDoPremii >= 20) {
+                    dobreWyboryDoPremii = 0;
+                    if (serca < 3) {
+                        serca++;
+                        dodatkowyKomunikat = " | 20 trafień: +1 ❤️";
+                    } else {
+                        monety += 10;
+                        zarobekWRundzie += 10;
+                        dodatkowyKomunikat = " | 20 trafień: +10 💰";
+                    }
+                }
+
+                monety += nagroda;
+                zarobekWRundzie += nagroda;
+
+                if (wybraneTloId === 'kameleon') losujKolorKameleona();
+
+                ekran.classList.add('trafienie');
+                komunikat.innerText = `+${nagroda} monet!${dodatkowyKomunikat}`;
+                setTimeout(() => ekran.classList.remove('trafienie'), 120);
+
+                const licznikMonet = document.getElementById('licznik-monet');
+                if (licznikMonet) licznikMonet.innerText = monety;
+                aktualizujSerca();
+                nowaStrzalka();
+            } else {
+                obsluzBlad("Zła strzałka!");
+            }
+        }
+
+        function obsluzBlad(powod) {
+            clearInterval(interwalStrzalki);
+            zagrajDzwiek(140, 'sawtooth', 0.25);
+
+            const ekran = document.getElementById('ekran-strzalki');
+            const komunikat = document.getElementById('komunikat-minigry');
+            aktualnaSeria = 0;
+
+            if (tarczaOchronnaDostepna) {
+                tarczaOchronnaDostepna = false;
+                ekran.classList.add('blad');
+                komunikat.innerText = `${powod} Tarcza Mikołaja uratowała serce!`;
+                setTimeout(() => ekran.classList.remove('blad'), 200);
+                aktualizujSerca();
+                nowaStrzalka();
+                return;
+            }
+
+            serca--;
+            bledyWRundzie++;
+            aktualizujSerca();
+
+            ekran.classList.add('blad');
+            komunikat.innerText = `${powod} Tracisz serce!`;
+            setTimeout(() => ekran.classList.remove('blad'), 200);
+
+            if (serca <= 0) zakonczRundeIPokazStatystyki();
+            else nowaStrzalka();
+        }
+
+        function zakonczRundeIPokazStatystyki() {
+            // Funkcja może zostać wywołana tylko raz dla danej rundy.
+            if (rundaZakonczona) return;
+            rundaZakonczona = true;
+            clearInterval(interwalStrzalki);
+            interwalStrzalki = null;
+            cancelAnimationFrame(animFrameId);
+            cancelAnimationFrame(animMikolajId);
+            document.getElementById('mikolaj-rog-ekranu').classList.remove('aktywny-w-minigrze');
+
+            const ekranMinigry = document.getElementById('aktywny-ekran-minigry');
+            ekranMinigry.style.display = 'none';
+            ekranMinigry.hidden = true;
+            document.getElementById('stat-monety').innerText = zarobekWRundzie + " 💰";
+            document.getElementById('stat-trafienia').innerText = trafieniaWRundzie;
+            document.getElementById('stat-bledy').innerText = bledyWRundzie;
+            document.getElementById('stat-seria').innerText = najlepszaSeria;
+
+            const podsumowanieEl = document.getElementById('podsumowanie-rundy');
+            podsumowanieEl.hidden = false;
+            podsumowanieEl.style.display = 'block';
+            podsumowanieEl.classList.add('widoczne');
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (aktywnyWidok === 'minigra' && !rundaZakonczona && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+                event.preventDefault();
+                sprawdzRuch(event.key);
+            }
+        });
+
+        // --- LOGIKA KOMISU ---
+        function kupAutoZOferty(indeksOferty) {
+            if (aktualneAuto) {
+                alert('Masz już pojazd w warsztacie. Najpierw go sprzedaj.');
+                return;
+            }
+            const model = ofertyGieldy[Number(indeksOferty)];
+            if (!model) {
+                alert('Ta oferta jest już nieaktualna. Odśwież giełdę.');
+                return;
+            }
+            if (monety < model.cenaKupna) {
+                alert('Masz za mało monet na ten pojazd.');
+                return;
+            }
+
+            const kupionySamochod = {
+                ...model,
+                aktualnaWartosc: model.wartoscBazowa,
+                wyremontowane: false,
+                ulepszone: false
+            };
+            // Zatwierdź zakup dopiero po poprawnym przygotowaniu obiektu pojazdu.
+            aktualneAuto = kupionySamochod;
+            monety -= model.cenaKupna;
+
+            const inneIds = ofertyGieldy.filter((_, idx) => idx !== Number(indeksOferty)).map(auto => auto.id);
+            ofertyGieldy[Number(indeksOferty)] = losujNoweAutoDoOferty(inneIds);
+            zagrajDzwiek(440, 'sine', 0.15);
+            aktualizujWszystkieWidoki();
+        }
+
+        function remontujAuto() {
+            if (!aktualneAuto || aktualneAuto.wyremontowane || monety < aktualneAuto.kosztRemontu) return;
+            monety -= aktualneAuto.kosztRemontu;
+            aktualneAuto.wyremontowane = true;
+            aktualneAuto.aktualnaWartosc += aktualneAuto.bonusRemont;
+            zagrajDzwiek(587.33, 'triangle', 0.2);
+            aktualizujWszystkieWidoki();
+        }
+
+        function ulepszAuto() {
+            if (!aktualneAuto || aktualneAuto.ulepszone || monety < aktualneAuto.kosztTuningu) return;
+            monety -= aktualneAuto.kosztTuningu;
+            aktualneAuto.ulepszone = true;
+            aktualneAuto.aktualnaWartosc += aktualneAuto.bonusTuning;
+            zagrajDzwiek(783.99, 'triangle', 0.25);
+            aktualizujWszystkieWidoki();
+        }
+
+        function sprzedajAuto() {
+            if (!aktualneAuto) return;
+            monety += aktualneAuto.aktualnaWartosc;
+            sprzedaneAuta++;
+            zagrajDzwiek(880, 'sine', 0.3);
+            aktualneAuto = null;
+            aktualizujWszystkieWidoki();
+        }
+
+        function rysujGaraz() {
+            const canvas = document.getElementById('plotno-auta');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#5c4033";
+            ctx.fillRect(26, 116, 10, 22);
+            ctx.fillStyle = "#1b4332";
+            ctx.beginPath(); ctx.moveTo(31, 48); ctx.lineTo(9, 116); ctx.lineTo(53, 116); ctx.fill();
+            ctx.fillStyle = "#fcbf49";
+            ctx.beginPath(); ctx.arc(31, 45, 5, 0, Math.PI * 2); ctx.fill();
+
+            if (!aktualneAuto) {
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 16px sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("Puste miejsce w komisie", 215, 102);
+                return;
+            }
+
+            if (aktualneAuto.typ === 'sanie') {
+                ctx.strokeStyle = "#fcbf49";
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(115, 134); ctx.lineTo(285, 134);
+                ctx.quadraticCurveTo(305, 134, 310, 116);
+                ctx.stroke();
+
+                ctx.fillStyle = "#fcbf49";
+                ctx.fillRect(145, 116, 6, 18);
+                ctx.fillRect(255, 116, 6, 18);
+
+                ctx.fillStyle = aktualneAuto.kolor;
+                ctx.beginPath();
+                ctx.moveTo(120, 86); ctx.lineTo(265, 86);
+                ctx.quadraticCurveTo(285, 86, 295, 68);
+                ctx.lineTo(302, 72);
+                ctx.quadraticCurveTo(290, 116, 255, 116);
+                ctx.lineTo(135, 116);
+                ctx.quadraticCurveTo(118, 116, 120, 86);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = aktualneAuto.akcentKolor;
+                ctx.fillRect(128, 99, 145, 5);
+
+                ctx.fillStyle = "#2a9d8f";
+                ctx.fillRect(138, 64, 28, 22);
+                ctx.fillStyle = "#fcbf49";
+                ctx.fillRect(150, 64, 4, 22);
+                ctx.fillRect(138, 73, 28, 4);
+
+                ctx.fillStyle = "#3a86ff";
+                ctx.fillRect(174, 69, 24, 17);
+                ctx.fillStyle = "#ffbe0b";
+                ctx.fillRect(184, 69, 4, 17);
+
+                if (!aktualneAuto.wyremontowane) {
+                    ctx.fillStyle = "#6f4e37";
+                    ctx.beginPath(); ctx.arc(160, 108, 7, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(230, 107, 8, 0, Math.PI * 2); ctx.fill();
+                }
+
+                if (aktualneAuto.ulepszone) {
+                    const koloryLampek = ["#ffbe0b", "#ff006e", "#3a86ff", "#80ed99"];
+                    for (let i = 0; i < 6; i++) {
+                        ctx.fillStyle = koloryLampek[i % koloryLampek.length];
+                        ctx.beginPath();
+                        ctx.arc(135 + i * 26, 88, 4, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                return;
+            }
+
+            ctx.fillStyle = aktualneAuto.kolor;
+
+            if (aktualneAuto.typ === 'supercar') {
+                ctx.beginPath();
+                ctx.moveTo(95, 125); ctx.lineTo(105, 96); ctx.lineTo(162, 68);
+                ctx.lineTo(240, 68); ctx.lineTo(298, 102); ctx.lineTo(302, 125);
+                ctx.closePath(); ctx.fill();
+
+                ctx.fillStyle = aktualneAuto.akcentKolor;
+                ctx.fillRect(110, 105, 185, 4);
+
+                ctx.fillStyle = "#111";
+                ctx.fillRect(92, 78, 22, 5);
+                ctx.fillRect(100, 78, 5, 18);
+
+                ctx.fillStyle = "#a8dadc";
+                ctx.beginPath();
+                ctx.moveTo(168, 74); ctx.lineTo(232, 74); ctx.lineTo(260, 94); ctx.lineTo(156, 94);
+                ctx.closePath(); ctx.fill();
+            } else if (aktualneAuto.typ === 'sport') {
+                ctx.beginPath();
+                ctx.moveTo(105, 125); ctx.lineTo(112, 96);
+                ctx.quadraticCurveTo(175, 58, 240, 92);
+                ctx.lineTo(292, 104); ctx.lineTo(296, 125);
+                ctx.closePath(); ctx.fill();
+
+                ctx.fillStyle = aktualneAuto.akcentKolor;
+                ctx.fillRect(175, 100, 48, 5);
+
+                ctx.fillStyle = "#a8dadc";
+                ctx.beginPath();
+                ctx.moveTo(155, 92); ctx.quadraticCurveTo(185, 70, 225, 92);
+                ctx.closePath(); ctx.fill();
+            } else if (aktualneAuto.typ === 'kamper') {
+                ctx.fillRect(105, 62, 190, 63);
+                ctx.fillStyle = aktualneAuto.akcentKolor;
+                ctx.fillRect(105, 96, 190, 6);
+
+                ctx.fillStyle = "#a8dadc";
+                ctx.fillRect(120, 72, 34, 18);
+                ctx.fillRect(164, 72, 34, 18);
+                ctx.fillRect(208, 72, 34, 18);
+                ctx.fillRect(254, 72, 30, 20);
+            } else if (aktualneAuto.typ === 'suv') {
+                ctx.fillRect(108, 86, 182, 39);
+                ctx.fillRect(122, 54, 142, 32);
+
+                ctx.strokeStyle = "#dee2e6";
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(126, 52); ctx.lineTo(260, 52); ctx.stroke();
+
+                ctx.fillStyle = aktualneAuto.akcentKolor;
+                ctx.fillRect(116, 110, 166, 5);
+
+                ctx.fillStyle = "#a8dadc";
+                ctx.fillRect(132, 60, 52, 20);
+                ctx.fillRect(192, 60, 58, 20);
+            } else {
+                ctx.fillRect(122, 92, 146, 33);
+                ctx.fillRect(146, 65, 92, 27);
+
+                ctx.fillStyle = aktualneAuto.akcentKolor;
+                ctx.fillRect(126, 105, 138, 5);
+
+                ctx.fillStyle = "#a8dadc";
+                ctx.fillRect(154, 71, 32, 17);
+                ctx.fillRect(194, 71, 35, 17);
+            }
+
+            const leweKoloX = (aktualneAuto.typ === 'klasyk') ? 152 : 142;
+            const praweKoloX = (aktualneAuto.typ === 'klasyk') ? 238 : 254;
+
+            ctx.fillStyle = "#1d1e22";
+            ctx.beginPath(); ctx.arc(leweKoloX, 127, 18, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(praweKoloX, 127, 18, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = aktualneAuto.ulepszone ? "#fcbf49" : "#adb5bd";
+            ctx.beginPath(); ctx.arc(leweKoloX, 127, 8.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(praweKoloX, 127, 8.5, 0, Math.PI * 2); ctx.fill();
+
+            if (!aktualneAuto.wyremontowane) {
+                ctx.fillStyle = "#6f4e37";
+                ctx.beginPath(); ctx.arc(165, 112, 7.5, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(225, 110, 9, 0, Math.PI * 2); ctx.fill();
+            }
+
+            if (aktualneAuto.ulepszone) {
+                const dachX = (aktualneAuto.typ === 'kamper') ? 185 : 195;
+                const dachY = (aktualneAuto.typ === 'kamper') ? 62 : 64;
+                ctx.fillStyle = "#d62828";
+                ctx.beginPath(); ctx.moveTo(dachX - 20, dachY); ctx.lineTo(dachX, dachY - 28); ctx.lineTo(dachX + 20, dachY); ctx.fill();
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(dachX - 22, dachY - 4, 44, 6);
+                ctx.beginPath(); ctx.arc(dachX, dachY - 28, 5, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        function aktualizujWszystkieWidoki() {
+            document.getElementById('licznik-monet').innerText = monety;
+            document.getElementById('licznik-punktow').innerText = sprzedaneAuta;
+
+            const aktywnyMotyw = motywyTela.find(m => m.id === wybraneTloId);
+            document.getElementById('aktywne-tlo-nazwa').innerText = aktywnyMotyw ? aktywnyMotyw.nazwa : "🎄 Klasyczna Choinka";
+
+            const wyposazonyMikolaj = katalogMikolajow.find(m => m.id === wyposazonyMikolajId);
+            document.getElementById('aktywny-mikolaj-nazwa').innerText = wyposazonyMikolaj ? wyposazonyMikolaj.nazwa : "Brak";
+
+            // 1. 4 okienka giełdy
+            const listaGieldy = document.getElementById('lista-gieldy');
+            listaGieldy.innerHTML = "";
+            ofertyGieldy.forEach((auto, idx) => {
+                const maxWartosc = auto.wartoscBazowa + auto.bonusRemont + auto.bonusTuning;
+                const czyStac = monety >= auto.cenaKupna && !aktualneAuto;
+
+                const div = document.createElement('div');
+                div.className = 'okienko-auta';
+                div.innerHTML = `
+                    <div>
+                        <strong>${auto.nazwa}</strong>
+                        <small>Kupno: ${auto.cenaKupna} 💰</small>
+                        <small>Max sprzedaż: ${maxWartosc} 💰</small>
+                    </div>
+                    <button class="btn-akcja-sklepu" onclick="kupAutoZOferty(${idx})" ${czyStac ? '' : 'disabled'}>
+                        Kup (${auto.cenaKupna} 💰)
+                    </button>
+                `;
+                listaGieldy.appendChild(div);
+            });
+
+            // 2. Sklep - zakładka Tła
+            const sklepTel = document.getElementById('sklep-tel');
+            sklepTel.innerHTML = "";
+            motywyTela.forEach(motyw => {
+                const czyOdblokowane = odblokowaneTla.includes(motyw.id);
+                const czyWybrane = wybraneTloId === motyw.id;
+                const czyStac = monety >= motyw.cena;
+
+                let tekstPrzycisku = "";
+                let wylaczony = false;
+                let klasaPrzycisku = "btn-akcja-sklepu";
+
+                if (czyWybrane) {
+                    tekstPrzycisku = "✅ Wybrane";
+                    klasaPrzycisku += " wybrane";
+                } else if (czyOdblokowane) {
+                    tekstPrzycisku = "Wybierz";
+                } else {
+                    tekstPrzycisku = `Kup (${motyw.cena} 💰)`;
+                    wylaczony = !czyStac;
+                }
+
+                const div = document.createElement('div');
+                div.className = 'przedmiot-karta';
+                div.innerHTML = `
+                    <div class="przedmiot-info">
+                        <strong>${motyw.nazwa}</strong>
+                        <small>${motyw.opis}</small>
+                    </div>
+                    <button class="${klasaPrzycisku}" onclick="kupLubWybierzTlo('${motyw.id}')" ${wylaczony ? 'disabled' : ''}>
+                        ${tekstPrzycisku}
+                    </button>
+                `;
+                sklepTel.appendChild(div);
+            });
+
+            // 3. Sklep - zakładka Mikołaje:
+            // Niezdobyty -> "Ze skrzynki"
+            // Wylosowany / zdobyty (niewyposażony) -> "Wyposaż"
+            // Wyposażony -> "Wyposażone"
+            const licznikMikolajow = document.getElementById('licznik-odblokowanych-mikolajow');
+            if (licznikMikolajow) licznikMikolajow.innerText = odblokowaniMikolaje.length;
+            document.getElementById('btn-skrzynka-zwykla').disabled = (monety < 100);
+            document.getElementById('btn-skrzynka-zlota').disabled = (monety < 250);
+
+            renderujKartyMikolajow();
+
+            // 4. Warsztat
+            const btnRemont = document.getElementById('btn-remont');
+            const btnTuning = document.getElementById('btn-tuning');
+            const btnSprzedaj = document.getElementById('btn-sprzedaj');
+            const opisAuta = document.getElementById('opis-auta');
+
+            if (!aktualneAuto) {
+                opisAuta.innerHTML = "Garaż jest pusty. Kup pojazd z jednego z 4 okienek po lewej!";
+                btnRemont.disabled = true;
+                btnRemont.innerText = "🔧 Wyremontuj pojazd";
+                btnTuning.disabled = true;
+                btnTuning.innerText = "✨ Świąteczny Tuning";
+                btnSprzedaj.disabled = true;
+                btnSprzedaj.innerText = "💵 Sprzedaj pojazd";
+            } else {
+                const stan = aktualneAuto.wyremontowane ? "✅ Wyremontowane" : "🏚️ Wymaga remontu";
+                const tuning = aktualneAuto.ulepszone ? " | 🎅 Tuning Mikołaja" : "";
+                opisAuta.innerHTML = `<strong>${aktualneAuto.nazwa}</strong><br><small>${stan}${tuning}</small>`;
+
+                btnRemont.disabled = aktualneAuto.wyremontowane || monety < aktualneAuto.kosztRemontu;
+                btnRemont.innerText = aktualneAuto.wyremontowane
+                    ? "✅ Remont wykonany"
+                    : `🔧 Wyremontuj (${aktualneAuto.kosztRemontu} monet | +${aktualneAuto.bonusRemont} wartości)`;
+
+                btnTuning.disabled = aktualneAuto.ulepszone || monety < aktualneAuto.kosztTuningu;
+                btnTuning.innerText = aktualneAuto.ulepszone
+                    ? "✅ Tuning zamontowany"
+                    : `✨ Świąteczny Tuning (${aktualneAuto.kosztTuningu} monet | +${aktualneAuto.bonusTuning} wartości)`;
+
+                btnSprzedaj.disabled = false;
+                btnSprzedaj.innerText = `💵 Sprzedaj pojazd (+${aktualneAuto.aktualnaWartosc} monet)`;
+            }
+
+            aktualizujPrzyciskiUstawien();
+            rysujGaraz();
+        }
+
+        // Start gry
+        stworzSnieg();
+        zainicjujGielde();
+        aktualizujWszystkieWidoki();
+        uruchomPetleMuzyki();
+    </script>
+</body>
+</html>
